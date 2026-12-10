@@ -4,3 +4,9 @@ __pycache__/
 .venv/
 .ipynb_checkpoints/
 .DS_Store
+
+data/
+*.parquet
+*.csv.gz
+pbp_*.csv
+__pycache__/

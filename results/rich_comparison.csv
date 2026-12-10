@@ -1,0 +1,19 @@
+phase,features,model,accuracy,log_loss
+val,Situation (8),Logistic regression,0.6506492359332214,0.6229688061580629
+val,Situation (8),XGBoost,0.6926655478020198,0.5633119940757751
+val,Situation (8),Small neural net,0.689102847216088,0.5718601589071707
+val,+ drive & team context,Logistic regression,0.6523864205164444,0.6211670902513681
+val,+ drive & team context,XGBoost,0.6987604157465477,0.5577626824378967
+val,+ drive & team context,Small neural net,0.6933427553514119,0.5683675814493739
+val,+ context + shotgun/no-huddle,Logistic regression,0.699172629037482,0.584340303397746
+val,+ context + shotgun/no-huddle,XGBoost,0.7232282189441451,0.537842333316803
+val,+ context + shotgun/no-huddle,Small neural net,0.7191060860348025,0.5458055680190345
+test,Situation (8),Logistic regression,0.6515336314767132,0.6248964108740315
+test,Situation (8),XGBoost,0.6970833145111502,0.5650551319122314
+test,Situation (8),Small neural net,0.6953516736685188,0.5727054257821086
+test,+ drive & team context,Logistic regression,0.6534158497839213,0.6223336614895971
+test,+ drive & team context,XGBoost,0.7010284440830585,0.5602477788925171
+test,+ drive & team context,Small neural net,0.6943879778952282,0.5698203203978219
+test,+ context + shotgun/no-huddle,Logistic regression,0.7004863652105826,0.5872853369149177
+test,+ context + shotgun/no-huddle,XGBoost,0.7247293370074235,0.5415797233581543
+test,+ context + shotgun/no-huddle,Small neural net,0.7217027299694327,0.5492227962070352

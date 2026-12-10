@@ -1,0 +1,2 @@
+features,model,epochs,val_log_loss,accuracy,log_loss
+Drive sequence (GRU) + situation + team rate,GRU,17,0.5650629997253418,0.6964358314134707,0.5686580538749695
