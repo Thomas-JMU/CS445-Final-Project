@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play call predictor</title>
+<meta name="claude:search" content="An interactive football play predictor. Set the down, distance, field position, clock, score and formation, and a machine learning model trained on NFL play-by-play data predicts run or pass, or punt, field goal or go on fourth down. A quiz mode shows real plays from recent seasons so visitors can guess the call against the model. It looks like a green football field with a scoreboard readout.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1410);--ink:light-dark(#0f1a14,#eef3ef);--mute:light-dark(#5a6a60,#9fb0a5);--line:light-dark(#dfe6e1,#25332b);--panel:light-dark(#f3f6f4,#16211b);--turf:#1d6b3a;--turf2:#18592f;--pass:light-dark(#1f5fbf,#5b9bff);--run:light-dark(#c2410c,#ff8a4c);--kick:light-dark(#7c5cc4,#b39cf0);--yel:#ffd400;--fg:light-dark(#a87d00,#ffd400)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,.seg button,.tab{font-family:"Saira Condensed","Arial Narrow",sans-serif}
+.band{padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--turf);color:#fff;padding-top:22px}
+header .top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:4px 0 0;color:#d7eadc;max-width:60ch}
+.tabs{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+.tab{flex:none;border:0;background:var(--turf2);color:#d7eadc;font-size:21px;font-weight:700;padding:10px 20px;border-radius:10px 10px 0 0;cursor:pointer;min-height:44px}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tab:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+main{padding-block:24px 48px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.field{width:100%;display:block;border-radius:12px;cursor:pointer;touch-action:none}
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin-top:18px}
+.ctl .full{grid-column:1/-1}
+label,.lab{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:4px}
+.lab b,label b{color:var(--ink);font-weight:600}
+input[type=range]{width:100%;height:32px;accent-color:var(--turf)}
+select{width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:44px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{flex:1 1 0;min-width:44px;min-height:44px;font-size:20px;font-weight:700;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--turf);border-color:var(--turf);color:#fff}
+.chk{display:flex;align-items:center;gap:10px;font-weight:500;color:var(--ink);min-height:44px;margin:0}
+.chk input{width:22px;height:22px;accent-color:var(--turf)}
+.out{background:var(--panel);border-radius:14px;padding:clamp(16px,3vw,28px)}
+.sit{font-family:"Saira Condensed","Arial Narrow",sans-serif;font-size:24px;font-weight:700;margin:0 0 6px}
+.big{font-size:clamp(54px,9vw,96px);line-height:.95;font-weight:800;margin:6px 0 4px}
+.sub{color:var(--mute);margin:0 0 16px}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:5.6em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-weight:600}
+.bar .tr{height:30px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar .fl{height:100%;border-radius:6px;transition:width .25s}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.bar .fl{transition:none}}
+h2{font-size:26px;margin:26px 0 4px;line-height:1.1}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:520px){.charts{grid-template-columns:minmax(0,1fr)}}
+.charts svg{width:100%;height:150px;display:block;overflow:visible}
+.charts .t{font-size:14px;font-weight:600;margin:0 0 2px}
+.note{font-size:14px;color:var(--mute);margin:12px 0 0}
+.btn{font:600 16px Inter,sans-serif;border:0;border-radius:10px;padding:12px 20px;min-height:48px;cursor:pointer;background:var(--turf);color:#fff}
+.btn.alt{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.btn.big2{font-family:"Saira Condensed","Arial Narrow",sans-serif;font-size:30px;font-weight:800;flex:1 1 0;min-height:72px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.score div{background:var(--panel);border-radius:10px;padding:10px 14px}
+.score b{display:block;font-family:"Saira Condensed","Arial Narrow",sans-serif;font-size:40px;line-height:1}
+.score span{font-size:14px;color:var(--mute)}
+.desc{font-size:15px;background:var(--bg);border-left:4px solid var(--turf);padding:8px 12px;border-radius:4px;margin:12px 0 0}
+.ok{color:var(--turf)}:root[data-theme=dark] .ok{color:#5fd38a}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ok{color:#5fd38a}}
+.bad{color:var(--run)}
+[hidden]{display:none!important}
+footer{border-top:1px solid var(--line);padding-block:18px 28px;font-size:14px;color:var(--mute)}
+#loading{padding:40px 0;font-size:18px}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Can a model call the play?</h1>
+        <p>Set up a situation and see what an XGBoost model, trained on every NFL regular-season play from 2016 to 2023, expects the offense to do.</p>
+      </div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="t-rp" aria-selected="true">Run or pass</button>
+      <button class="tab" role="tab" id="t-fd" aria-selected="false">4th down</button>
+      <button class="tab" role="tab" id="t-qz" aria-selected="false">Beat the model</button>
+    </div>
+  </div>
+</header>
+
+<main class="band"><div class="wrap">
+<p id="loading">Loading the model…</p>
+
+<!-- Run / pass and 4th down share the situation controls -->
+<section id="calc" class="grid" hidden>
+  <div>
+    <svg id="field" class="field" viewBox="0 0 1200 260" role="img" aria-label="Football field showing ball position and first-down line. Click to move the ball."></svg>
+    <div class="ctl">
+      <div class="full" id="downBox"><span class="lab">Down</span><div class="seg" id="down"></div></div>
+      <div class="full"><label for="ytg">Yards to go <b id="ytgV"></b></label><input type="range" id="ytg" min="1" max="30" value="10"></div>
+      <div class="full"><label for="yl">Ball on <b id="ylV"></b></label><input type="range" id="yl" min="1" max="99" value="75" style="direction:rtl"></div>
+      <div><span class="lab">Quarter</span><div class="seg" id="qtr"></div></div>
+      <div><label for="clk">Time left in quarter <b id="clkV"></b></label><input type="range" id="clk" min="0" max="900" step="5" value="600"></div>
+      <div class="full"><label for="sd">Score <b id="sdV"></b></label><input type="range" id="sd" min="-35" max="35" value="0"></div>
+      <div><span class="lab">Offense timeouts</span><div class="seg" id="pto"></div></div>
+      <div><span class="lab">Defense timeouts</span><div class="seg" id="dto"></div></div>
+      <div class="full" id="formBox">
+        <label for="form">Formation</label>
+        <select id="form">
+          <option value="none">Unknown: use the situation only (69.7% accurate)</option>
+          <option value="0">Under center (72.0% model)</option>
+          <option value="1">Shotgun (72.0% model)</option>
+        </select>
+        <label class="chk" for="nh"><input type="checkbox" id="nh"> No huddle</label>
+      </div>
+      <div class="full" id="eraBox" hidden>
+        <label for="era">Coaching era <b id="eraV"></b></label>
+        <input type="range" id="era" min="2016" max="2025" value="2025">
+      </div>
+      <div class="full row"><button class="btn alt" id="reset">Reset to 1st &amp; 10</button><button class="btn alt" id="rand">Random real situation</button></div>
+    </div>
+  </div>
+
+  <div class="out" aria-live="polite">
+    <p class="sit" id="sit"></p>
+    <p class="big" id="verdict"></p>
+    <p class="sub" id="conf"></p>
+    <div class="bars" id="bars"></div>
+    <p class="note" id="warn"></p>
+    <h2>What moves the prediction</h2>
+    <p class="sub">The same situation with one thing changed. The dot is your current setting.</p>
+    <div class="charts">
+      <div><p class="t">Yards to go</p><svg id="c1"></svg></div>
+      <div><p class="t">Score (offense's margin)</p><svg id="c2"></svg></div>
+    </div>
+  </div>
+</section>
+
+<!-- Quiz -->
+<section id="quiz" hidden>
+  <div class="grid">
+    <div>
+      <svg id="qfield" class="field" viewBox="0 0 1200 260" role="img" aria-label="Field for the current real play"></svg>
+      <div class="score">
+        <div><b id="sYou">0</b><span>You</span></div>
+        <div><b id="sMod">0</b><span>Model</span></div>
+        <div><b id="sN">0</b><span>Plays</span></div>
+      </div>
+      <p class="note">Plays are a random sample from the 2024 and 2025 regular seasons, which the model never saw in training. Over all 66,411 such plays the model gets 72.0% right. Always guessing pass gets 57.1%.</p>
+    </div>
+    <div class="out" aria-live="polite">
+      <p class="sub" id="qgame"></p>
+      <p class="sit" id="qsit" style="font-size:30px"></p>
+      <p class="sub" id="qmore"></p>
+      <div class="row" id="qbtns">
+        <button class="btn big2" id="gRun" style="background:var(--run)">Run</button>
+        <button class="btn big2" id="gPass" style="background:var(--pass)">Pass</button>
+      </div>
+      <div id="qres" hidden>
+        <p class="big" id="qverdict" style="font-size:clamp(34px,4.5vw,52px);line-height:1.05"></p>
+        <div class="bars" id="qbars"></div>
+        <p class="desc" id="qdesc"></p>
+        <div class="row" style="margin-top:14px"><button class="btn" id="qnext">Next play</button><button class="btn alt" id="qload">Open in the predictor</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+</div></main>
+
+<footer class="band"><div class="wrap" id="foot">
+CS445 final project. Models: XGBoost, trained on 2016–2023 regular-season play-by-play from nflverse, tree count tuned on 2023, tested on 2024–2025. Run or pass, situation only: <span id="a1"></span>. With formation: <span id="a2"></span>. 4th down (punt, field goal or go): <span id="a3"></span>. Predictions are what teams have tended to do, not what they should do.
+</div></footer>
+
+<script src="model.js"></script>
+<script>
+{
+const M = window.MODEL;
+const $ = id => document.getElementById(id);
+const pct = p => Math.round(p * 100) + '%';
+const ord = n => ['1st', '2nd', '3rd', '4th'][n - 1];
+const C = { pass: 'var(--pass)', run: 'var(--run)', punt: 'var(--kick)', fg: 'var(--fg)', go: 'var(--turf)' };
+
+function predict(m, o) {
+  const x = m.features.map(f => o[f]);
+  const out = m.base.slice();
+  for (let k = 0; k < m.trees.length; k++) {
+    const t = m.trees[k]; let i = 0;
+    while (t.l[i] !== -1) { const v = x[t.f[i]]; i = v == null || Number.isNaN(v) ? (t.d[i] ? t.l[i] : t.r[i]) : (v < t.t[i] ? t.l[i] : t.r[i]); }
+    out[m.tree_class[k]] += t.t[i];
+  }
+  if (m.n_class === 1) return [1 / (1 + Math.exp(-out[0]))];
+  const mx = Math.max(...out), e = out.map(v => Math.exp(v - mx)), s = e.reduce((a, b) => a + b);
+  return e.map(v => v / s);
+}
+
+// ---------- state ----------
+const DEF = { down: 1, ytg: 10, yl: 75, qtr: 1, clk: 600, sd: 0, pto: 3, dto: 3, form: 'none', nh: false, era: 2025 };
+let S = { ...DEF }, mode = 'rp';
+try { Object.assign(S, JSON.parse(localStorage.getItem('pcp-state') || '{}')); } catch (e) {}
+
+function feat(s) {
+  const q = s.qtr, c = s.clk;
+  const gsr = q >= 5 ? c : (4 - q) * 900 + c;
+  const hsr = q >= 5 ? c : (q === 1 || q === 3 ? c + 900 : c);
+  return { down: s.down, ydstogo: s.ytg, yardline_100: s.yl, qtr: q, game_seconds_remaining: gsr,
+    half_seconds_remaining: hsr, score_differential: s.sd, posteam_timeouts_remaining: s.pto,
+    defteam_timeouts_remaining: s.dto, shotgun: s.form === 'none' ? NaN : +s.form, no_huddle: s.nh ? 1 : 0,
+    era_go_rate: M.info.era_by_season[s.era] };
+}
+const ylText = y => y === 50 ? 'midfield' : y > 50 ? 'own ' + (100 - y) : 'opponent ' + y;
+const clkText = c => Math.floor(c / 60) + ':' + String(c % 60).padStart(2, '0');
+const sdText = d => d === 0 ? 'tied' : d > 0 ? 'offense up ' + d : 'offense down ' + -d;
+const qText = q => q >= 5 ? 'OT' : 'Q' + q;
+const ddText = s => `${ord(s.down)} & ${s.ytg >= s.yl ? 'goal' : s.ytg}`;
+
+function runModel(s) {
+  const f = feat(s);
+  if (mode === 'fd') { const p = predict(M.fourth, f); return [['Punt', p[0], C.punt], ['Field goal', p[1], C.fg], ['Go for it', p[2], C.go]]; }
+  const p = predict(s.form === 'none' ? M.runpass : M.runpass_formation, f)[0];
+  return [['Pass', p, C.pass], ['Run', 1 - p, C.run]];
+}
+const passP = s => runModel(s)[0][1];
+
+// ---------- field drawing ----------
+function drawField(svg, yl, ytg, label) {
+  const X = v => 100 + (100 - v) * 10;           // yardline_100 -> x; own goal on left
+  let h = `<rect width="1200" height="260" rx="12" fill="#1d6b3a"/>`;
+  for (let i = 0; i < 10; i++) h += `<rect x="${100 + i * 100}" y="0" width="50" height="260" fill="#207541"/>`;
+  h += `<rect x="0" y="0" width="100" height="260" fill="#14532d" rx="12"/><rect x="1100" y="0" width="100" height="260" fill="#14532d" rx="12"/>`;
+  h += `<text x="50" y="130" fill="#ffffff77" font-size="26" font-weight="700" text-anchor="middle" transform="rotate(-90 50 130)" font-family="Saira Condensed,sans-serif">OWN END ZONE</text>`;
+  h += `<text x="1150" y="130" fill="#ffffff99" font-size="30" font-weight="700" text-anchor="middle" transform="rotate(90 1150 130)" font-family="Saira Condensed,sans-serif">END ZONE</text>`;
+  for (let v = 100; v <= 1100; v += 50) h += `<line x1="${v}" x2="${v}" y1="0" y2="260" stroke="#ffffffaa" stroke-width="${v % 100 ? 2 : 3}"/>`;
+  for (let k = 1; k < 10; k++) { const n = k <= 5 ? k * 10 : 100 - k * 10; h += `<text x="${100 + k * 100}" y="232" fill="#fff" font-size="30" font-weight="700" text-anchor="middle" font-family="Saira Condensed,sans-serif">${n}</text>`; }
+  for (let v = 110; v < 1100; v += 10) h += `<line x1="${v}" x2="${v}" y1="92" y2="100" stroke="#ffffff88" stroke-width="2"/><line x1="${v}" x2="${v}" y1="160" y2="168" stroke="#ffffff88" stroke-width="2"/>`;
+  const bx = X(yl), fx = X(Math.max(0, yl - ytg));
+  h += `<rect x="${bx}" y="0" width="${fx - bx}" height="260" fill="#ffd40026"/>`;
+  h += `<line x1="${bx}" x2="${bx}" y1="0" y2="260" stroke="#4da3ff" stroke-width="5"/>`;
+  h += `<line x1="${fx}" x2="${fx}" y1="0" y2="260" stroke="#ffd400" stroke-width="5"/>`;
+  h += `<ellipse cx="${bx - 14}" cy="130" rx="16" ry="10" fill="#7a3b12" stroke="#fff" stroke-width="2"/><line x1="${bx - 22}" x2="${bx - 6}" y1="130" y2="130" stroke="#fff" stroke-width="2"/>`;
+  const tx = Math.min(Math.max(bx, 190), 1010);
+  h += `<rect x="${tx - 90}" y="14" width="180" height="44" rx="8" fill="#0f1a14e6"/><text x="${tx}" y="45" fill="#fff" font-size="28" font-weight="700" text-anchor="middle" font-family="Saira Condensed,sans-serif">${label}</text>`;
+  svg.innerHTML = h;
+}
+
+// ---------- line chart ----------
+function chart(svg, xs, rows, cur, fmtX) {
+  const W = svg.clientWidth || 300, H = 150, L = 34, R = 8, T = 8, B = 22;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const x = v => L + (v - xs[0]) / (xs[xs.length - 1] - xs[0]) * (W - L - R), y = p => T + (1 - p) * (H - T - B);
+  let h = '';
+  for (const g of [0, .5, 1]) h += `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(g) + 4}" font-size="12" text-anchor="end" fill="var(--mute)">${g * 100}%</text>`;
+  for (const v of [xs[0], xs[Math.floor(xs.length / 2)], xs[xs.length - 1]]) h += `<text x="${x(v)}" y="${H - 4}" font-size="12" text-anchor="middle" fill="var(--mute)">${fmtX(v)}</text>`;
+  rows.forEach(r => {
+    h += `<polyline fill="none" stroke="${r.c}" stroke-width="2.5" points="${xs.map((v, i) => x(v) + ',' + y(r.p[i])).join(' ')}"/>`;
+    const i = xs.indexOf(cur); if (i >= 0) h += `<circle cx="${x(cur)}" cy="${y(r.p[i])}" r="5" fill="${r.c}" stroke="var(--panel)" stroke-width="2"/>`;
+  });
+  // series names at the right end, pushed apart so they don't overlap
+  const lab = rows.map(r => ({ n: r.n, c: r.c, y: y(r.p[r.p.length - 1]) - 6 })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < lab.length; i++) lab[i].y = Math.max(lab[i].y, lab[i - 1].y + 14);
+  const over = lab.length ? lab[lab.length - 1].y - (H - B - 2) : 0;
+  if (over > 0) for (let i = lab.length - 1; i >= 0; i--) { lab[i].y -= over; if (i && lab[i - 1].y > lab[i].y - 14) lab[i - 1].y = lab[i].y - 14; }
+  lab.forEach(l => h += `<text x="${W - R}" y="${l.y}" font-size="12" font-weight="600" text-anchor="end" fill="${l.c}">${l.n}</text>`);
+  svg.innerHTML = h;
+}
+
+function bars(el, rows) {
+  el.innerHTML = rows.map(([n, p, c]) => `<div class="bar"><span>${n}</span><div class="tr"><div class="fl" style="width:${(p * 100).toFixed(1)}%;background:${c}"></div></div><span>${pct(p)}</span></div>`).join('');
+}
+
+// ---------- controls ----------
+function seg(id, vals, key, fmt) {
+  const el = $(id);
+  el.innerHTML = vals.map(v => `<button type="button" data-v="${v}">${fmt ? fmt(v) : v}</button>`).join('');
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[key] = +b.dataset.v; update(); });
+}
+seg('down', [1, 2, 3, 4], 'down', ord);
+seg('qtr', [1, 2, 3, 4, 5], 'qtr', v => v === 5 ? 'OT' : v);
+seg('pto', [0, 1, 2, 3], 'pto');
+seg('dto', [0, 1, 2, 3], 'dto');
+for (const k of ['ytg', 'yl', 'clk', 'sd', 'era']) $(k).addEventListener('input', e => { S[k] = +e.target.value; update(); });
+$('form').addEventListener('change', e => { S.form = e.target.value; update(); });
+$('nh').addEventListener('change', e => { S.nh = e.target.checked; update(); });
+$('reset').addEventListener('click', () => { S = { ...DEF, down: mode === 'fd' ? 4 : 1, ytg: mode === 'fd' ? 2 : 10, yl: mode === 'fd' ? 45 : 75 }; update(); });
+$('rand').addEventListener('click', () => {
+  const pool = mode === 'fd' ? M.plays4 : M.plays, p = pool[Math.floor(Math.random() * pool.length)];
+  loadPlay(p, mode === 'fd' ? 4 : p.down); update();
+});
+function loadPlay(p, down) {
+  const q = p.qtr, g = p.game_seconds_remaining;
+  S.down = down; S.ytg = p.ydstogo; S.yl = p.yardline_100; S.qtr = Math.min(q, 5);
+  S.clk = q >= 5 ? Math.min(g, 900) : g - (4 - q) * 900; S.clk = Math.max(0, Math.min(900, Math.round(S.clk / 5) * 5));
+  S.sd = Math.max(-35, Math.min(35, p.score_differential)); S.pto = p.posteam_timeouts_remaining; S.dto = p.defteam_timeouts_remaining;
+  if ('shotgun' in p) { S.form = String(p.shotgun); S.nh = !!p.no_huddle; }
+}
+const fieldEl = $('field');
+function fieldPick(e) {
+  const r = fieldEl.getBoundingClientRect(), vx = (e.clientX - r.left) / r.width * 1200;
+  S.yl = Math.max(1, Math.min(99, Math.round(100 - (vx - 100) / 10))); update();
+}
+fieldEl.addEventListener('pointerdown', e => { fieldEl.setPointerCapture(e.pointerId); fieldPick(e); });
+fieldEl.addEventListener('pointermove', e => { if (e.buttons) fieldPick(e); });
+
+function update() {
+  if (mode === 'fd') S.down = 4;
+  S.ytg = Math.min(S.ytg, S.yl);
+  if (S.qtr >= 5) S.clk = Math.min(S.clk, 600);
+  $('ytg').max = Math.min(30, S.yl);
+  for (const [id, k] of [['down', 'down'], ['qtr', 'qtr'], ['pto', 'pto'], ['dto', 'dto']])
+    for (const b of $(id).children) b.setAttribute('aria-pressed', +b.dataset.v === S[k]);
+  for (const k of ['ytg', 'yl', 'clk', 'sd', 'era']) $(k).value = S[k];
+  $('form').value = S.form; $('nh').checked = S.nh; $('nh').disabled = S.form === 'none';
+  $('ytgV').textContent = S.ytg >= S.yl ? S.ytg + ' (goal to go)' : S.ytg;
+  $('ylV').textContent = ylText(S.yl) + ' (' + S.yl + ' from the end zone)';
+  $('clkV').textContent = clkText(S.clk);
+  $('sdV').textContent = sdText(S.sd);
+  $('eraV').textContent = `${S.era} (league went for it on ${pct(M.info.era_by_season[S.era])} of 4th & 1–3 near midfield)`;
+  $('downBox').hidden = mode === 'fd'; $('formBox').hidden = mode === 'fd'; $('eraBox').hidden = mode !== 'fd';
+  drawField(fieldEl, S.yl, S.ytg, ddText(S));
+  $('sit').textContent = `${ddText(S)}, ${ylText(S.yl)} · ${qText(S.qtr)} ${clkText(S.clk)} · ${sdText(S.sd)}`;
+
+  const rows = runModel(S), top = rows.reduce((a, b) => b[1] > a[1] ? b : a);
+  $('verdict').textContent = top[0]; $('verdict').style.color = top[2];
+  const conf = top[1];
+  $('conf').textContent = (conf > .85 ? 'Very likely' : conf > .7 ? 'Likely' : conf > .55 ? 'Leaning' : 'Close to a coin flip') + `, ${pct(conf)} sure`;
+  bars($('bars'), rows);
+  $('warn').textContent = mode === 'rp' && S.down === 4 ? 'On 4th down this is the call if they go for it. Use the 4th down tab to see whether they will.' : mode === 'fd' ? 'The coaching era is how often the league went for it the season before. Teams have gotten much more aggressive since 2016.' : '';
+
+  const ys = Array.from({ length: Math.min(20, S.yl) }, (_, i) => i + 1), ss = Array.from({ length: 29 }, (_, i) => i * 2.5 - 35).map(Math.round);
+  const series = (key, xs) => {
+    const ps = xs.map(v => runModel({ ...S, [key]: v }));
+    return rows.map((r, j) => ({ n: r[0], c: r[2], p: ps.map(p => p[j][1]) })).filter((r, j) => mode === 'fd' || j === 0);
+  };
+  chart($('c1'), ys, series('ytg', ys), S.ytg, v => v);
+  const sx = ss.includes(S.sd) ? ss : [...ss, S.sd].sort((a, b) => a - b);
+  chart($('c2'), sx, series('sd', sx), S.sd, v => v > 0 ? '+' + v : v);
+  try { localStorage.setItem('pcp-state', JSON.stringify(S)); } catch (e) {}
+}
+
+// ---------- quiz ----------
+let Q = { you: 0, mod: 0, n: 0, cur: null, done: false };
+function nextPlay() {
+  const p = M.plays[Math.floor(Math.random() * M.plays.length)];
+  Q.cur = p; Q.done = false;
+  const s = { down: p.down, ytg: p.ydstogo, yl: p.yardline_100 };
+  drawField($('qfield'), p.yardline_100, p.ydstogo, ddText(s));
+  const q = p.qtr, g = p.game_seconds_remaining, c = q >= 5 ? g : g - (4 - q) * 900;
+  $('qgame').textContent = `${p.season} week ${p.week}: ${p.posteam} offense vs. ${p.defteam}`;
+  $('qsit').textContent = `${ddText(s)}, ${ylText(p.yardline_100)}`;
+  $('qmore').textContent = `${qText(q)} ${clkText(Math.max(0, c))} · ${sdText(p.score_differential)} · ${p.shotgun ? 'shotgun' : 'under center'}${p.no_huddle ? ', no huddle' : ''} · timeouts ${p.posteam_timeouts_remaining}–${p.defteam_timeouts_remaining}`;
+  $('qbtns').hidden = false; $('qres').hidden = true;
+}
+function guess(g) {
+  if (Q.done) return; Q.done = true;
+  const p = Q.cur, pp = predict(M.runpass_formation, p)[0], mg = pp >= .5 ? 1 : 0;
+  Q.n++; if (g === p.pass) Q.you++; if (mg === p.pass) Q.mod++;
+  $('sYou').textContent = Q.you; $('sMod').textContent = Q.mod; $('sN').textContent = Q.n;
+  const call = p.pass ? 'Pass' : 'Run';
+  const v = $('qverdict');
+  v.textContent = `It was a ${call.toLowerCase()}. ` + (g === p.pass ? 'You got it.' : 'You missed.');
+  v.className = 'big ' + (g === p.pass ? 'ok' : 'bad');
+  bars($('qbars'), [['Pass', pp, C.pass], ['Run', 1 - pp, C.run]]);
+  $('qdesc').textContent = `Model said ${mg ? 'pass' : 'run'} (${pct(Math.max(pp, 1 - pp))})${mg === p.pass ? ', correct' : ', wrong'}. Play: ${p.desc}`;
+  $('qbtns').hidden = true; $('qres').hidden = false; $('qnext').focus();
+}
+$('gRun').addEventListener('click', () => guess(0));
+$('gPass').addEventListener('click', () => guess(1));
+$('qnext').addEventListener('click', nextPlay);
+$('qload').addEventListener('click', () => { loadPlay(Q.cur, Q.cur.down); setMode('rp'); });
+addEventListener('keydown', e => {
+  if (mode !== 'qz' || e.target.tagName === 'INPUT') return;
+  if (!Q.done && (e.key === 'r' || e.key === 'ArrowLeft')) guess(0);
+  else if (!Q.done && (e.key === 'p' || e.key === 'ArrowRight')) guess(1);
+  else if (Q.done && (e.key === 'Enter' || e.key === ' ') && e.target.tagName !== 'BUTTON') { e.preventDefault(); nextPlay(); }
+});
+
+// ---------- tabs ----------
+function setMode(m) {
+  const was = mode; mode = m;
+  for (const [id, k] of [['t-rp', 'rp'], ['t-fd', 'fd'], ['t-qz', 'qz']]) $(id).setAttribute('aria-selected', k === m);
+  $('calc').hidden = m === 'qz'; $('quiz').hidden = m !== 'qz';
+  if (m === 'fd' && was !== 'fd') { S.down = 4; S.ytg = 2; S.yl = 45; }
+  if (m === 'rp' && was === 'fd' && S.down === 4) S.down = 3;
+  if (m === 'qz') { if (!Q.cur) nextPlay(); } else update();
+  try { history.replaceState(null, '', '#' + { rp: 'run-pass', fd: 'fourth-down', qz: 'quiz' }[m]); } catch (e) {}
+}
+$('t-rp').addEventListener('click', () => setMode('rp'));
+$('t-fd').addEventListener('click', () => setMode('fd'));
+$('t-qz').addEventListener('click', () => setMode('qz'));
+const ro = new ResizeObserver(() => { if (mode !== 'qz') update(); }); ro.observe($('c1'));
+
+const I = M.info;
+$('a1').textContent = (I.runpass.test_accuracy * 100).toFixed(1) + '%';
+$('a2').textContent = (I.runpass_formation.test_accuracy * 100).toFixed(1) + '%';
+$('a3').textContent = (I.fourth.test_accuracy * 100).toFixed(1) + '%';
+$('loading').hidden = true;
+const h = location.hash.slice(1);
+setMode(h === 'fourth-down' ? 'fd' : h === 'quiz' ? 'qz' : 'rp');
+}
+</script>
+</body>
+</html>
